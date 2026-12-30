@@ -6,6 +6,7 @@ import sys
 import threading
 import tkinter as tk
 import webbrowser
+from pathlib import Path
 from tkinter import messagebox, ttk
 from typing import Any, Callable
 
@@ -37,6 +38,11 @@ class App:
         self.running = {nodes.EDGE: False, nodes.TUNNEL: False}
 
         root.title(APP_NAME)
+        try:
+            self.icon = tk.PhotoImage(file=Path(__file__).parent.parent / "assets" / "icon.png")
+            root.iconphoto(True, self.icon)
+        except tk.TclError:
+            pass  # the icon is only decoration
         # Sizes are for a 96 dpi screen; scale them so nothing is cut off on high-dpi displays.
         scale = max(root.winfo_fpixels("1i") / 96, 1)
         width = min(int(700 * scale), root.winfo_screenwidth())

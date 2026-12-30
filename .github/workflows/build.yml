@@ -10,16 +10,20 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { os: windows-latest, name: BroHub-windows-x64, file: BroHub.exe }
+          - { os: windows-latest, name: BroHub-windows-setup, file: BroHub-windows-setup.exe }
           - { os: ubuntu-22.04, name: BroHub-linux-x64, file: BroHub-linux-x64.tar.gz }
-          - { os: macos-latest, name: BroHub-macos-apple-silicon, file: BroHub-macos-apple-silicon.zip }
-          - { os: macos-15-intel, name: BroHub-macos-intel, file: BroHub-macos-intel.zip }
+          - { os: macos-latest, name: BroHub-macos-apple-silicon, file: BroHub-macos-apple-silicon.dmg }
+          - { os: macos-15-intel, name: BroHub-macos-intel, file: BroHub-macos-intel.dmg }
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v6
@@ -28,22 +32,19 @@ jobs:
           python-version: "3.12"
       - run: python -m pip install -r requirements-build.txt
       - run: python -m pytest -q tests
-      - run: python -m PyInstaller --noconfirm --windowed ${{ runner.os != 'macOS' && '--onefile' || '' }} --name BroHub main.py
-      - name: Check that the built app opens
+      - name: Get build tools
         shell: bash
         run: |
           case "$RUNNER_OS" in
-            Linux) sudo apt-get update -qq; sudo apt-get install -y -qq xvfb; xvfb-run -a dist/BroHub --self-test ;;
-            macOS) dist/BroHub.app/Contents/MacOS/BroHub --self-test ;;
-            Windows) dist/BroHub.exe --self-test ;;
+            Linux) sudo apt-get update -qq; sudo apt-get install -y -qq xvfb ;;
+            Windows) [ -e "/c/Program Files (x86)/Inno Setup 6/ISCC.exe" ] || choco install innosetup -y --no-progress ;;
           esac
-      - name: Package
+      - name: Build the app and installer
         shell: bash
-        run: |
-          case "$RUNNER_OS" in
-            Linux) tar -C dist -czf "dist/${{ matrix.file }}" BroHub ;;
-            macOS) ditto -c -k --keepParent dist/BroHub.app "dist/${{ matrix.file }}" ;;
-          esac
+        run: packaging/build.sh
+      - name: Install it, open it, uninstall it
+        shell: bash
+        run: packaging/test-install.sh
       - uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.name }}
