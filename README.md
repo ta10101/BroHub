@@ -4,13 +4,54 @@ A small desktop app for Windows, macOS and Linux that runs a **Holo Edge Node**,
 
 This is a community project. It is not made or endorsed by Holo, Holochain or Unyt.
 
+![BroHub with an edge node running](docs/my-nodes.png)
+
+## Install
+
+You need [Docker](https://docs.docker.com/get-started/get-docker/) first: Docker Desktop on Windows and macOS, Docker Desktop or Docker Engine on Linux. BroHub does not need administrator rights.
+
+Download the file for your computer from the [Releases page](https://github.com/ta10101/BroHub/releases):
+
+| System | File | Install |
+| --- | --- | --- |
+| Windows 10 or 11 | `BroHub-windows-setup.exe` | Run it and follow the steps |
+| macOS, Apple silicon | `BroHub-macos-apple-silicon.dmg` | Open it and drag BroHub to Applications |
+| macOS, Intel | `BroHub-macos-intel.dmg` | Open it and drag BroHub to Applications |
+| Linux, 64-bit Intel/AMD | `BroHub-linux-x64.tar.gz` | See below |
+
+```
+tar -xzf BroHub-linux-x64.tar.gz
+./BroHub-linux/install.sh
+```
+
+**The first time you open it**, Windows or macOS will warn you, because the app is not signed:
+
+- **Windows:** choose **More info**, then **Run anyway**.
+- **macOS:** close the warning, then go to **System Settings → Privacy & Security** and choose **Open Anyway**.
+
+To check a download, compare it with `SHA256SUMS.txt` on the same release.
+
+### Uninstall
+
+In BroHub, stop your nodes first. To erase the edge node's data as well, use **Advanced → Delete edge node and data**.
+
+- **Windows:** Settings → Apps → BroHub → Uninstall
+- **macOS:** move BroHub from Applications to the Trash
+- **Linux:** `./BroHub-linux/install.sh --uninstall`
+
 ## Use it
 
-1. Install [Docker](https://docs.docker.com/get-started/get-docker/) and start it.
-2. Open BroHub. If you have a Unyt account, paste your **public** key (it starts with `uhCAk`) and press **Save key**.
-3. Press **Start edge node**, or **Start Wind Tunnel…** on a dedicated computer.
+1. Start Docker, then open BroHub.
+2. If you have a Unyt account, paste your **public** key (it starts with `uhCAk`) and press **Save key**.
+3. Press **Start edge node**, or **Start Wind Tunnel…** on a dedicated computer. The first start downloads the node, which can take several minutes.
 
-The builds are not signed, so Windows and macOS warn you the first time you open the app.
+BroHub always asks before it starts Wind Tunnel:
+
+![The warning shown before Wind Tunnel starts](docs/wind-tunnel-warning.png)
+
+The **Advanced** tab has the node name, Unyt log collector address and node versions:
+
+![The Advanced tab](docs/advanced.png)
 
 ## How it keeps you safe
 
@@ -33,6 +74,8 @@ BroHub attaches your key. Whether anything is credited or paid is up to Unyt and
 - Docker installed through Snap on Linux may not be able to read BroHub's settings folder, which stops Wind Tunnel linking.
 - An edge node does not appear on the Wind Tunnel status page. Only Wind Tunnel runners do.
 
+- The edge node runs whichever Holochain version Holo publishes. As of December 2026 that is 0.6.1-rc.3.
+
 ## Develop
 
 Python 3.10 or newer with Tk. There are no other requirements to run it.
@@ -41,7 +84,7 @@ Python 3.10 or newer with Tk. There are no other requirements to run it.
 python main.py
 python -m pip install -r requirements-build.txt
 python -m pytest tests
-python -m PyInstaller --windowed --onefile --name BroHub main.py
+packaging/build.sh
 ```
 
-Pushing a tag such as `v0.1.0` builds every system and creates a draft release.
+`build.sh` makes the installer for the system you run it on (use Git Bash on Windows, with [Inno Setup 6](https://jrsoftware.org/isinfo.php)). Every push builds all systems, then installs, opens and uninstalls each one. Pushing a tag such as `v0.1.0` also creates a draft release.
