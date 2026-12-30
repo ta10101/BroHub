@@ -45,7 +45,11 @@ In BroHub, stop your nodes first. To erase the edge node's data as well, use **A
 2. If you have a Unyt account, paste your **public** key (it starts with `uhCAk`) and press **Save key**.
 3. Press **Start edge node**, or **Start Wind Tunnel…** on a dedicated computer. The first start downloads the node, which can take several minutes.
 
-BroHub always asks before it starts Wind Tunnel:
+The first time you start Wind Tunnel, BroHub shows the programme's terms. Nothing starts until you accept them:
+
+![The Wind Tunnel terms](docs/wind-tunnel-terms.png)
+
+It also warns you every time, before Wind Tunnel starts:
 
 ![The warning shown before Wind Tunnel starts](docs/wind-tunnel-warning.png)
 
@@ -63,10 +67,12 @@ The **Advanced** tab has the node name, Unyt log collector address and node vers
 
 ## Linking to Unyt
 
-- **Wind Tunnel:** your public key is attached to the runner and shown on Holochain's public status page.
+> **Payment is not confirmed for BroHub.** The Holochain Foundation pays HoloFuel to Wind Tunnel hosts under its [participation terms](https://holochain.org/wind-tunnel-terms). Those terms describe nodes that run Holo's own software, and do not mention community apps such as this one. Until the Foundation says otherwise, do not expect to be paid for a node started with BroHub. The route Holo documents is its own [node software](https://github.com/Holo-Host/node-manager).
+
+- **Wind Tunnel:** your public key and the time you accepted the terms are attached to the runner, under the names Holo's own software uses. The key is shown on Holochain's public status page. If you change your key, you are asked to accept the terms again.
 - **Edge node:** the key is passed to the node, but usage is only reported once you also set a log collector address (Advanced tab) and install an app that has a Unyt agreement. Both come from Unyt or Holo. If a node has already registered with one key, changing the key does not move it to another; delete the node and its data to start again.
 
-BroHub attaches your key. Whether anything is credited or paid is up to Unyt and Holo.
+Simply keeping an edge node running is not known to pay anything.
 
 ## Good to know
 

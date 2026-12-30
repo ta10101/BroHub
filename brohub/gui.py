@@ -26,6 +26,71 @@ TUNNEL_WARNING = (
 )
 
 
+TERMS_INTRO = (
+    "Running Wind Tunnel makes this computer available to the Holochain Foundation for testing. "
+    "The Foundation runs a programme that pays HoloFuel for this, under its own terms."
+)
+PAYMENT_NOTICE = (
+    "Payment is not confirmed for BroHub. This is a community app, and the terms describe nodes that run "
+    "Holo's own software. The Foundation decides who is paid."
+)
+
+
+class TermsDialog(tk.Toplevel):
+    """Asks for acceptance of the Wind Tunnel terms. `accepted` is True only after an explicit yes."""
+
+    def __init__(self, parent: tk.Tk, key: str):
+        super().__init__(parent)
+        self.accepted = False
+        self.title("Wind Tunnel terms")
+        self.transient(parent)
+        self.resizable(False, False)
+        wrap = int(500 * max(parent.winfo_fpixels("1i") / 96, 1))
+        box = ttk.Frame(self, padding=20)
+        box.pack(fill="both", expand=True)
+
+        def text(content: str, **kw) -> None:
+            ttk.Label(box, text=content, wraplength=wrap, justify="left", **kw).pack(anchor="w", pady=(0, 12))
+
+        text(TERMS_INTRO)
+        text(PAYMENT_NOTICE, foreground=AMBER)
+        if key:
+            text(f"Your payment address:\n{key}\nIt must be your HoloFuel address from Unyt. Payments to a wrong address cannot be reversed.")
+        else:
+            text("You have not saved a Unyt key, so nothing can be paid to you.")
+        links = ttk.Frame(box)
+        links.pack(anchor="w", pady=(0, 12))
+        for label, url in ((f"Read the Wind Tunnel terms (version {config.TUNNEL_TERMS_VERSION})", config.TUNNEL_TERMS_URL),
+                           ("Read the HoloFuel terms", config.PLATFORM_TERMS_URL)):
+            ttk.Button(links, text=label, command=lambda u=url: webbrowser.open(u)).pack(side="left", padx=(0, 8))
+        text("By accepting you confirm that you are 18 or over and have read and accept both sets of terms"
+             + (", and that the payment address is yours." if key else "."))
+        self.choice = tk.BooleanVar(self, value=False)
+        ttk.Checkbutton(box, text="I accept", variable=self.choice, command=self._changed).pack(anchor="w", pady=(0, 14))
+        row = ttk.Frame(box)
+        row.pack(anchor="e")
+        self.go = ttk.Button(row, text="Continue", command=self._accept)
+        self.go.state(["disabled"])
+        self.go.pack(side="left", padx=(0, 8))
+        cancel = ttk.Button(row, text="Cancel", command=self.destroy)
+        cancel.pack(side="left")
+        self.bind("<Escape>", lambda _e: self.destroy())
+        self.update_idletasks()
+        x = parent.winfo_rootx() + (parent.winfo_width() - self.winfo_reqwidth()) // 2
+        self.geometry(f"+{max(x, 0)}+{max(parent.winfo_rooty(), 0)}")
+        self.wait_visibility()
+        self.grab_set()
+        cancel.focus_set()
+
+    def _changed(self) -> None:
+        self.go.state(["!disabled" if self.choice.get() else "disabled"])
+
+    def _accept(self) -> None:
+        if self.choice.get():
+            self.accepted = True
+            self.destroy()
+
+
 class App:
     def __init__(self, root: tk.Tk):
         self.root = root
@@ -46,9 +111,9 @@ class App:
         # Sizes are for a 96 dpi screen; scale them so nothing is cut off on high-dpi displays.
         scale = max(root.winfo_fpixels("1i") / 96, 1)
         width = min(int(700 * scale), root.winfo_screenwidth())
-        height = min(int(600 * scale), int(root.winfo_screenheight() * 0.88))
+        height = min(int(640 * scale), int(root.winfo_screenheight() * 0.88))
         root.geometry(f"{width}x{height}")
-        root.minsize(min(int(620 * scale), width), min(int(580 * scale), height))
+        root.minsize(min(int(620 * scale), width), min(int(620 * scale), height))
         root.protocol("WM_DELETE_WINDOW", self.close)
         self._build()
         self._show_key()
@@ -126,6 +191,8 @@ class App:
         card = self._card(tab, "3. Wind Tunnel (dedicated computers only)")
         self._text(card, "Lends this computer to Holochain's performance tests. It needs full access to the system "
                          "Docker runs on, so do not use it on a computer with personal or work files.")
+        self._text(card, "Payment to your Unyt account is not confirmed for nodes started with BroHub.",
+                   foreground=AMBER)
         self.tunnel_label = self._text(card, "Not running", foreground=GREY)
         row = ttk.Frame(card)
         row.pack(fill="x")
@@ -376,7 +443,18 @@ class App:
                          "This cannot be undone."):
             self.action("Deleting edge node", self.docker.delete_edge_data)
 
+    def accept_terms(self) -> bool:
+        if self.settings.terms_accepted():
+            return True
+        key = self.settings.unyt_key
+        dialog = TermsDialog(self.root, key)
+        self.root.wait_window(dialog)
+        return dialog.accepted and self._save(**config.acceptance(key))
+
     def start_tunnel(self) -> None:
+        if not self.accept_terms():
+            return
+
         def ask(others: list[str]) -> None:
             text = TUNNEL_WARNING
             if self.running[nodes.EDGE]:

@@ -228,7 +228,9 @@ class Docker:
         log("Edge node started.")
 
     def start_tunnel(self, s: Settings, log: Log) -> None:
-        meta = write_tunnel_meta(parse_public_key(s.unyt_key)) if s.unyt_key else None
+        if not s.terms_accepted():
+            raise NodeError("Accept the Wind Tunnel terms before starting it.")
+        meta = write_tunnel_meta(parse_public_key(s.unyt_key), s.terms_accepted_at) if s.unyt_key else None
         args = tunnel_args(s, meta)
         self.pull(s.tunnel_image, log)
         self._replace(TUNNEL, args)

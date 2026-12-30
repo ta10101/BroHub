@@ -8,6 +8,7 @@ import secrets
 import sys
 import tempfile
 from dataclasses import asdict, dataclass, fields
+from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -15,6 +16,11 @@ from .unyt import KeyProblem, parse_public_key
 
 DEFAULT_EDGE_IMAGE = "ghcr.io/holo-host/edgenode:latest"
 DEFAULT_TUNNEL_IMAGE = "ghcr.io/holochain/wind-tunnel-runner:latest"
+
+# When Holochain publishes a new version, change this and everyone is asked again.
+TUNNEL_TERMS_VERSION = "0.1"
+TUNNEL_TERMS_URL = "https://holochain.org/wind-tunnel-terms"
+PLATFORM_TERMS_URL = "https://netzero.zone/platform-terms.html"
 
 _LABEL_RE = re.compile(r"^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$")
 _IMAGE_RE = re.compile(r"^[a-z0-9][a-z0-9._/:@-]{0,254}$")
@@ -73,6 +79,25 @@ class Settings:
     edge_image: str = DEFAULT_EDGE_IMAGE
     tunnel_image: str = DEFAULT_TUNNEL_IMAGE
     edge_autostart: bool = False
+    # Acceptance counts for one version of the terms and one payment address.
+    terms_accepted_at: str = ""
+    terms_version: str = ""
+    terms_key: str = ""
+
+    def terms_accepted(self) -> bool:
+        return bool(self.terms_accepted_at) and (self.terms_version, self.terms_key) == (
+            TUNNEL_TERMS_VERSION, self.unyt_key)
+
+
+def acceptance(key: str) -> dict[str, str]:
+    """The settings to save when someone accepts the Wind Tunnel terms now."""
+    now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return {"terms_accepted_at": now, "terms_version": TUNNEL_TERMS_VERSION, "terms_key": key}
+
+
+def check_time(text: str) -> str:
+    datetime.strptime(text, "%Y-%m-%dT%H:%M:%SZ")
+    return text
 
 
 def load() -> Settings:
@@ -90,6 +115,9 @@ def load() -> Settings:
         "collector_url": check_collector,
         "edge_image": check_image,
         "tunnel_image": check_image,
+        "terms_accepted_at": check_time,
+        "terms_version": str,
+        "terms_key": lambda v: parse_public_key(v) if v else "",
     }
     for field in fields(Settings):
         value = raw.get(field.name)
@@ -121,13 +149,14 @@ def save(settings: Settings) -> None:
     _write_private(data_dir() / "settings.json", json.dumps(asdict(settings), indent=2))
 
 
-def write_tunnel_meta(key: str) -> Path:
+def write_tunnel_meta(key: str, terms_accepted_at: str) -> Path:
     """Nomad client metadata that attributes a Wind Tunnel runner to a Unyt agent.
 
     The runner's README names the field UNYT_AGENT_PUB_KEY, while the public
-    status page reads unyt_agent_id, so both are set.
+    status page and Holo's own node software use unyt_agent_id, so both are set.
+    The time the terms were accepted has the name and format Holo's software uses.
     """
     path = data_dir() / "nomad-meta.json"
-    meta = {"UNYT_AGENT_PUB_KEY": key, "unyt_agent_id": key}
+    meta = {"UNYT_AGENT_PUB_KEY": key, "unyt_agent_id": key, "wind_tunnel_terms_accepted_at": terms_accepted_at}
     _write_private(path, json.dumps({"client": {"meta": meta}}, indent=2))
     return path

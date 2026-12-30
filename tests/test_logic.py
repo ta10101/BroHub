@@ -77,10 +77,36 @@ def test_no_key_means_no_unyt_settings():
 
 
 def test_tunnel_links_key_under_both_names():
-    meta = config.write_tunnel_meta(KEY)
-    assert json.loads(meta.read_text())["client"]["meta"] == {"UNYT_AGENT_PUB_KEY": KEY, "unyt_agent_id": KEY}
+    meta = config.write_tunnel_meta(KEY, "2026-12-30T20:00:00Z")
+    assert json.loads(meta.read_text())["client"]["meta"] == {
+        "UNYT_AGENT_PUB_KEY": KEY, "unyt_agent_id": KEY, "wind_tunnel_terms_accepted_at": "2026-12-30T20:00:00Z"}
     args = nodes.tunnel_args(settings(unyt_key=KEY), meta)
     assert "--restart" not in args and any(a.endswith("readonly") for a in args)
+
+
+def test_tunnel_needs_accepted_terms(monkeypatch):
+    docker, calls = nodes.Docker("docker"), []
+    monkeypatch.setattr(docker, "pull", lambda i, log: calls.append("pull"))
+    monkeypatch.setattr(docker, "_replace", lambda n, a: calls.append("run"))
+    with pytest.raises(nodes.NodeError):
+        docker.start_tunnel(settings(unyt_key=KEY), lambda m: None)
+    assert calls == []
+    docker.start_tunnel(settings(unyt_key=KEY, **config.acceptance(KEY)), lambda m: None)
+    assert calls == ["pull", "run"]
+
+
+def test_terms_are_asked_again_when_key_or_version_changes(monkeypatch):
+    accepted = settings(unyt_key=KEY, **config.acceptance(KEY))
+    config.save(accepted)
+    assert config.load() == accepted and accepted.terms_accepted()
+    assert not settings(unyt_key="", **config.acceptance(KEY)).terms_accepted()
+    monkeypatch.setattr(config, "TUNNEL_TERMS_VERSION", "0.2")
+    assert not accepted.terms_accepted()
+
+
+def test_damaged_acceptance_does_not_count(home):
+    (home / "settings.json").write_text(json.dumps({"terms_accepted_at": "yes", "terms_version": "0.1"}))
+    assert not config.load().terms_accepted()
 
 
 def test_refuses_to_remove_someone_elses_container(monkeypatch):
