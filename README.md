@@ -2,9 +2,17 @@
 
 A small desktop app for Windows, macOS and Linux that runs a **Holo Edge Node**, a **Holochain Wind Tunnel runner**, or both, and can link them to your **Unyt** account.
 
+**[Try the web demo](https://brohub.vercel.app)** · **[Download](https://github.com/ta10101/BroHub/releases)** · [Install guide](#install)
+
 This is a community project. It is not made or endorsed by Holo, Holochain or Unyt.
 
 ![BroHub with an edge node running](docs/my-nodes.png)
+
+## Try it in your browser
+
+The [web demo](https://brohub.vercel.app) simulates the app. It runs no nodes, and nothing you do in it is sent or saved. It only accepts an example key, so there is nowhere to paste your own.
+
+<a href="https://brohub.vercel.app"><img src="docs/demo.png" alt="The web demo with a simulated edge node running" width="560"></a> <a href="https://brohub.vercel.app"><img src="docs/demo-phone.png" alt="The web demo on a phone" width="260"></a>
 
 ## Install
 
@@ -94,3 +102,5 @@ packaging/build.sh
 ```
 
 `build.sh` makes the installer for the system you run it on (use Git Bash on Windows, with [Inno Setup 6](https://jrsoftware.org/isinfo.php)). Every push builds all systems, then installs, opens and uninstalls each one. Pushing a tag such as `v0.1.0` also creates a draft release.
+
+The web demo is the `demo` folder, plain HTML, CSS and JavaScript. Vercel publishes it on every push to `main`. It copies the app's wording by hand, so update it when the app's window changes.
