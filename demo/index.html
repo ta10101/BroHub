@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BroHub demo: run a Holochain node from your desktop</title>
+<meta name="description" content="Try a simulation of BroHub, a desktop app for Windows, macOS and Linux that runs a Holo Edge Node or a Holochain Wind Tunnel runner.">
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <a class="brand" href="https://github.com/ta10101/BroHub"><img src="icon.png" alt="" width="36" height="36">BroHub</a>
+  <nav>
+    <a href="https://github.com/ta10101/BroHub">Code</a>
+    <a class="download" href="https://github.com/ta10101/BroHub/releases">Download</a>
+  </nav>
+</header>
+
+<main>
+  <section class="intro">
+    <h1>Run a Holochain node from your desktop</h1>
+    <p>BroHub starts a Holo Edge Node or a Wind Tunnel runner on Windows, macOS or Linux, and can link it to your Unyt account. Try it below.</p>
+    <p class="notice"><strong>This is a simulation.</strong> Nothing runs on your computer and nothing you do here is sent or saved.</p>
+  </section>
+
+  <section class="window" aria-label="Simulated BroHub window">
+    <div class="titlebar"><img src="icon.png" alt="" width="18" height="18"><span>BroHub</span><button id="reset" type="button">Restart demo</button></div>
+    <div class="head"><h2>BroHub</h2><span class="green">Docker is ready</span></div>
+
+    <div class="tabs" role="tablist" aria-label="BroHub sections">
+      <button type="button" role="tab" id="tab-nodes" aria-controls="nodes" aria-selected="true">My nodes</button>
+      <button type="button" role="tab" id="tab-advanced" aria-controls="advanced" aria-selected="false" tabindex="-1">Advanced</button>
+      <button type="button" role="tab" id="tab-activity" aria-controls="activity" aria-selected="false" tabindex="-1">Activity</button>
+    </div>
+
+    <div class="panel" role="tabpanel" id="nodes" aria-labelledby="tab-nodes">
+      <fieldset>
+        <legend>1. Your Unyt account (optional)</legend>
+        <p>In the app you paste your Unyt public key here so your nodes are linked to you. Never paste a password, private key or recovery phrase.</p>
+        <div class="row">
+          <input id="key" readonly aria-label="Unyt public key (example only)" placeholder="Press Use example key">
+          <button type="button" id="example">Use example key</button>
+          <button type="button" id="save">Save key</button>
+          <button type="button" id="remove">Remove</button>
+        </div>
+        <p id="key-status" class="status" aria-live="polite"></p>
+      </fieldset>
+
+      <fieldset>
+        <legend>2. Edge node</legend>
+        <p>Hosts Holochain apps. Runs in its own container, without special access to your computer.</p>
+        <p id="edge-status" class="status" aria-live="polite"></p>
+        <div class="row">
+          <button type="button" id="edge-start">Start edge node</button>
+          <button type="button" id="edge-stop">Stop</button>
+          <button type="button" id="edge-log">Show log</button>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>3. Wind Tunnel (dedicated computers only)</legend>
+        <p>Lends this computer to Holochain's performance tests. It needs full access to the system Docker runs on, so do not use it on a computer with personal or work files.</p>
+        <p class="amber">Payment to your Unyt account is not confirmed for nodes started with BroHub.</p>
+        <p id="tunnel-status" class="status" aria-live="polite"></p>
+        <div class="row">
+          <button type="button" id="tunnel-start">Start Wind Tunnel…</button>
+          <button type="button" id="tunnel-stop">Stop</button>
+          <button type="button" id="tunnel-log">Show log</button>
+        </div>
+      </fieldset>
+    </div>
+
+    <div class="panel" role="tabpanel" id="advanced" aria-labelledby="tab-advanced" hidden>
+      <p>Most people can leave these alone. You can change them in the app, but not in this demo.</p>
+      <label>Node name (public on the Wind Tunnel page)<input readonly value="brohub-example"></label>
+      <label>Unyt log collector address, from Unyt or Holo<input readonly value="" placeholder="https://…"></label>
+      <label>Edge node image<input readonly value="ghcr.io/holo-host/edgenode:latest"></label>
+      <label>Wind Tunnel image<input readonly value="ghcr.io/holochain/wind-tunnel-runner:latest"></label>
+      <div class="row separated">
+        <button type="button" id="edge-update">Update edge node…</button>
+        <button type="button" id="edge-delete">Delete edge node and data…</button>
+      </div>
+    </div>
+
+    <div class="panel" role="tabpanel" id="activity" aria-labelledby="tab-activity" hidden>
+      <pre id="log" tabindex="0" aria-label="Activity log"></pre>
+    </div>
+
+    <div class="activity"><progress id="progress" hidden aria-label="Working"></progress><span id="message" role="status">Ready</span></div>
+  </section>
+
+  <section class="get">
+    <h2>Get the real app</h2>
+    <p>BroHub 0.1.0 is a test version. You need <a href="https://docs.docker.com/get-started/get-docker/">Docker</a> first. Windows and macOS will warn you when you first open it, because the app is not signed; the <a href="https://github.com/ta10101/BroHub#install">install guide</a> shows what to do.</p>
+    <ul>
+      <li><a href="https://github.com/ta10101/BroHub/releases/download/v0.1.0/BroHub-windows-setup.exe">Windows 10 or 11</a></li>
+      <li><a href="https://github.com/ta10101/BroHub/releases/download/v0.1.0/BroHub-macos-apple-silicon.dmg">Mac, Apple silicon</a></li>
+      <li><a href="https://github.com/ta10101/BroHub/releases/download/v0.1.0/BroHub-macos-intel.dmg">Mac, Intel</a></li>
+      <li><a href="https://github.com/ta10101/BroHub/releases/download/v0.1.0/BroHub-linux-x64.tar.gz">Linux, 64-bit Intel/AMD</a></li>
+    </ul>
+  </section>
+</main>
+
+<footer>A community project. Not made or endorsed by Holo, Holochain or Unyt.</footer>
+
+<dialog id="terms" aria-labelledby="terms-title">
+  <h2 id="terms-title">Wind Tunnel terms</h2>
+  <p class="tag">Demo: ticking the box here does not accept anything.</p>
+  <p>Running Wind Tunnel makes this computer available to the Holochain Foundation for testing. The Foundation runs a programme that pays HoloFuel for this, under its own terms.</p>
+  <p class="amber">Payment is not confirmed for BroHub. This is a community app, and the terms describe nodes that run Holo's own software. The Foundation decides who is paid.</p>
+  <p id="terms-key"></p>
+  <p class="row"><a href="https://holochain.org/wind-tunnel-terms" target="_blank" rel="noopener">Read the Wind Tunnel terms</a><a href="https://netzero.zone/platform-terms.html" target="_blank" rel="noopener">Read the HoloFuel terms</a></p>
+  <p>In the app, accepting confirms that you are 18 or over and have read and accept both sets of terms.</p>
+  <label class="check"><input type="checkbox" id="accept"> I accept</label>
+  <div class="row end"><button type="button" id="terms-go">Continue</button><button type="button" id="terms-cancel">Cancel</button></div>
+</dialog>
+
+<dialog id="confirm" aria-labelledby="confirm-text">
+  <p id="confirm-text"></p>
+  <div class="row end"><button type="button" id="confirm-yes">Yes</button><button type="button" id="confirm-no">No</button></div>
+</dialog>
+<script src="demo.js"></script>
+</body>
+</html>
